@@ -24,6 +24,7 @@ CODE_DIRS = (
     "Contents/PlugIns",
     "Contents/Library/LoginItems",
     "Contents/Helpers",
+    "Contents/SharedSupport",
 )
 
 

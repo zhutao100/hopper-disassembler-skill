@@ -52,6 +52,8 @@ Use the inventory to choose the binary to pass to Hopper:
 - App-owned framework when source symbols or strings live outside the main executable.
 - Login item or nested helper app when state retention, menu-bar, updater, or background behavior is the question.
 
+The app inventory includes `Contents/SharedSupport`, where embedded CLI clients and support apps can implement the relevant workflow even when the main executable does not.
+
 The script can also emit JSON for machine processing:
 
 ```bash
