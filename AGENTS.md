@@ -8,6 +8,8 @@ Use `scripts/macho_lldb_disassemble.py` for small address/symbol ranges in very 
 
 For hybrid app-bundle work, inspect packaged web resources and cache/update validation paths before choosing a Mach-O-only patch. If a PoC modifies a universal binary for one architecture slice only, document that scope.
 
+For nested signing work, use `macho_signature_audit.py`; executable `Resources` must not be pruned. For offset drift, use `macho_patterns.py` with unique, function-bounded signatures and semantic anchors. Exercise `mcp_stdio_probe.py` against an operation, not just discovery. Keep app-specific signatures in the target project rather than this reusable skill.
+
 ## Standards
 
 Maintain compatibility with current Codex CLI skills and the Open Agent Skills layout:
@@ -28,7 +30,7 @@ After changing scripts, metadata, assets, or references, run:
 ```bash
 hopper-disassembler-analysis/scripts/validate_skill_repo.py .
 python3 -m py_compile hopper-disassembler-analysis/scripts/*.py
-bash -n hopper-disassembler-analysis/scripts/*.sh
+for script in hopper-disassembler-analysis/scripts/*.sh; do bash -n "$script" || exit; done
 ```
 
 On a macOS host with Hopper installed, also run:

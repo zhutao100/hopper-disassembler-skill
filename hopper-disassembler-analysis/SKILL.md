@@ -151,6 +151,8 @@ Use Hopper as an evidence source for authorized local binary analysis. Prefer de
 
 7. Plan authorized universal Mach-O mutation in a copy-only workspace.
 
+   For nested signing audits, relocation-tolerant patch matching, and local IPC verification, read `references/local-runtime-patching.md`. Inventory executable resources as well as nested apps; a requirement resource and an active signature launch constraint are different evidence.
+
    ```bash
    scripts/macho_universal_workspace.py \
      --sign-ad-hoc \
@@ -174,6 +176,9 @@ Use Hopper as an evidence source for authorized local binary analysis. Prefer de
 
 - `scripts/macos_toolchain_inventory.py`: Inventory built-in and popular macOS binary-analysis/mutation tools.
 - `scripts/inspect_macho_targets.py`: Inventory app-bundle and Mach-O analysis targets before Hopper runs.
+- `scripts/macho_signature_audit.py`: Audit the complete nested code tree, entitlements, signature constraints, requirement resources, profiles, and inside-out signing order.
+- `scripts/macho_patterns.py`: Match masked arm64 instruction patterns within function bounds, resolve selector/CFString references, encode branches/address pairs, and create preimage-checked patch plans.
+- `scripts/mcp_stdio_probe.py`: Exercise JSON-lines MCP discovery and optional dependent operations against a supplied command, with recorded transcripts and explicit elicitation handling.
 - `scripts/macho_address_map.py`: Parse thin/universal Mach-O files and map virtual addresses to slice-relative and absolute file offsets; use `--queries-only` for compact LLM-facing output.
 - `scripts/macho_lldb_disassemble.py`: Run bounded LLDB batch disassembly for focused symbols or address ranges without dumping a whole large binary.
 - `scripts/macho_universal_workspace.py`: Create a copy-only universal-slice workspace with compact plan metadata, full metadata files, generated recombine script, and app-copy install helper.
@@ -205,5 +210,6 @@ Load only the reference needed for the current task:
 - `references/hopper-automation.md`: Hopper CLI launcher, universal-slice selection, MCP setup, tool surface, and troubleshooting.
 - `references/hopper-python-api.md`: Hopper Python API patterns, custom script templates, xrefs, annotations, and pseudocode discipline.
 - `references/macos-binary-workflow.md`: macOS app-bundle analysis, source correlation, triage, and modification boundaries.
+- `references/local-runtime-patching.md`: Nested signature audits, validated pattern-based edits, continuation semantics, IPC operation tests, and macOS startup/permission diagnosis.
 - `references/source-correlation-swift.md`: Swift/AppKit/SwiftUI source-to-binary correlation workflow and gotchas.
 - `references/source-correlation-rust.md`: Rust source-to-binary correlation workflow and gotchas.

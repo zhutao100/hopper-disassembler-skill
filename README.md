@@ -82,6 +82,15 @@ hopper-disassembler-analysis/scripts/inspect_macho_targets.py \
   /path/to/Target.app
 ```
 
+For nested signatures, resource executables, and offset-independent mutation planning:
+
+```bash
+hopper-disassembler-analysis/scripts/macho_signature_audit.py \
+  /path/to/Target.app --verify --output /tmp/target.signatures.json
+```
+
+See `references/local-runtime-patching.md` inside the skill for `macho_patterns.py`, inside-out signing, operation-level `mcp_stdio_probe.py` checks, and macOS startup diagnosis.
+
 Export a Hopper snapshot and LLM-oriented summary:
 
 ```bash

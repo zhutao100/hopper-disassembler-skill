@@ -25,6 +25,7 @@ CODE_DIRS = (
     "Contents/Library/LoginItems",
     "Contents/Helpers",
     "Contents/SharedSupport",
+    "Contents/Resources",
 )
 
 
@@ -206,7 +207,7 @@ def candidate_paths_for_app(app: Path, max_files: int) -> tuple[list[tuple[Path,
         if not root.exists():
             continue
         for dirpath, dirnames, filenames in os.walk(root):
-            dirnames[:] = [name for name in dirnames if name not in {"_CodeSignature", "Resources"}]
+            dirnames[:] = [name for name in dirnames if name != "_CodeSignature"]
             for filename in filenames:
                 if scanned >= max_files:
                     warnings.append(f"stopped scanning after {max_files} files")
@@ -234,6 +235,8 @@ def candidate_paths_for_app(app: Path, max_files: int) -> tuple[list[tuple[Path,
                     role = "xpc_service_executable"
                 elif ".appex/" in str(path):
                     role = "extension_executable"
+                elif ".bundle/" in str(path):
+                    role = "plugin_bundle_executable"
                 elif ".app/" in str(path.relative_to(app)):
                     role = "nested_app_executable"
                 candidates.append((path, role))
@@ -290,11 +293,7 @@ def redact_home(value: Any) -> Any:
     if not isinstance(value, str):
         return value
     home = str(Path.home())
-    if value == home:
-        return "~"
-    if value.startswith(home + "/"):
-        return "~/" + value[len(home) + 1 :]
-    return value
+    return value.replace(home + "/", "~/") if value != home else "~"
 
 
 def redact_tree(value: Any) -> Any:

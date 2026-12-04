@@ -40,6 +40,7 @@ Also inspect embedded code:
 
 ```bash
 find "$app/Contents/MacOS" "$app/Contents/Frameworks" "$app/Contents/XPCServices" "$app/Contents/PlugIns" \
+  "$app/Contents/SharedSupport" "$app/Contents/Resources" \
   -maxdepth 4 -type f 2>/dev/null
 ```
 
@@ -49,6 +50,8 @@ Prioritize:
 2. Login items, helpers, XPC services, and privileged helper tools
 3. App-owned frameworks
 4. Third-party frameworks only when call evidence points into them
+
+Do not prune `Resources` from nested apps: installer tools and loadable code bundles can live there. Use `scripts/macho_signature_audit.py` when signing metadata or executable-resource completeness matters; see `references/local-runtime-patching.md` before planning local runtime changes.
 
 If source points to a framework or helper module, analyze that embedded Mach-O directly. Do not assume the main app executable contains the implementation.
 
