@@ -77,3 +77,11 @@ Use `--then-call`/`--then-params` for a dependent action in the same session. `-
 - An already-running MCP client may remain mapped from a deleted cache directory after plugin replacement. Inspect `lsof` and `proc_pidpath` diagnostics and test a fresh client before attributing its error to a new code change.
 - Keep one expensive Hopper database per executable, reuse it for focused queries, and archive small evidence excerpts with coordinate mappings.
 - When copying a system executable into a fixture/workspace, avoid copying SIP flags with `shutil.copy2`; the existing universal-workspace script's `copy_executable()` copies bytes/mode without those host flags.
+
+## Verify Fresh Permission Identity
+
+- Launch permission probes through LaunchServices against the final signed app. Executing an app binary directly from a trusted terminal can inherit the caller's approvals; compare that result with an independently launched app before claiming a fresh-host workflow.
+- Administrator execution alone does not grant an independent process Accessibility access. Bootstrap that first approval through the user's System Settings consent, then automate subsequent UI from the approved app identity. Leave native credential sheets to the user.
+- A screen-capture request can leave no new Settings row. When appropriate for the reviewed local workflow, use the correct permission list's Add control and select the exact final bundle; macOS can expose separate screen-recording and audio-only lists.
+- Scope Accessibility searches to the relevant window/list. File pickers can contain large directory trees, and application children can contain cycles; bounded breadth-first traversal plus direct sheet lookup avoids starving the controls behind those trees.
+- After consent, check Accessibility, screen capture, and event posting again in fresh processes. Verify the effect of real input in a disposable target and preserve a compact report keyed to the final code-directory hash, not screenshots or unrelated app contents.
