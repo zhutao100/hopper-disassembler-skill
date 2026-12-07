@@ -49,6 +49,47 @@ def adrp(register: int, source: int, target: int) -> int:
     return 0x90000000 | ((immediate & 3) << 29) | ((immediate >> 2) << 5) | register
 
 
+def exported_symbols(blob: bytes, base: int) -> list[tuple[str, int]]:
+    def uleb(offset):
+        value, shift = 0, 0
+        while offset < len(blob) and shift < 64:
+            byte = blob[offset]
+            offset += 1
+            value |= (byte & 0x7F) << shift
+            if not byte & 0x80:
+                return value, offset
+            shift += 7
+        raise ValueError("invalid export-trie ULEB128")
+
+    result, pending = [], [(0, "", frozenset())]
+    visited = 0
+    while pending:
+        node, prefix, ancestors = pending.pop()
+        if node in ancestors or visited > len(blob) * 2:
+            raise ValueError("cyclic or excessive export trie")
+        visited += 1
+        terminal_size, position = uleb(node)
+        children = position + terminal_size
+        if children >= len(blob):
+            raise ValueError("export-trie node exceeds its data")
+        if terminal_size:
+            flags, position = uleb(position)
+            if not flags & 8:
+                address, position = uleb(position)
+                if position > children:
+                    raise ValueError("export-trie terminal exceeds its node")
+                result.append((prefix, address if flags & 3 == 2 else base + address))
+        count, position = blob[children], children + 1
+        for _ in range(count):
+            end = blob.find(b"\0", position)
+            if end < 0:
+                raise ValueError("unterminated export-trie edge")
+            edge = blob[position:end].decode("utf-8")
+            target, position = uleb(end + 1)
+            pending.append((target, prefix + edge, ancestors | {node}))
+    return result
+
+
 class Image:
     def __init__(self, path: Path, arch: str = "arm64"):
         self.path = Path(path)
@@ -65,6 +106,7 @@ class Image:
         self.base = next(s.vmaddr for s in self.slice.segments if s.name == "__TEXT")
         self._functions = None
         self._formats = None
+        self._symbols = None
 
     def section(self, name: str):
         matches = [s for s in self.sections if s.sectname == name]
@@ -95,6 +137,47 @@ class Image:
             command, size = struct.unpack_from("<II", self.data, position)
             yield command, self.data[position : position + size]
             position += size
+
+    def symbol(self, name: str) -> int:
+        """Resolve one defined address from LC_SYMTAB and the dyld export trie."""
+        if self._symbols is None:
+            command = next((raw for cmd, raw in self.commands() if cmd == 2), None)
+            symbols = {}
+            if command is not None:
+                symoff, count, stroff, size = struct.unpack_from("<IIII", command, 8)
+                if symoff + count * 16 > self.slice.size or stroff + size > self.slice.size:
+                    raise ValueError("symbol table exceeds the selected slice")
+                strings = self.data[self.slice.offset + stroff : self.slice.offset + stroff + size]
+                for index in range(count):
+                    string, kind, _, _, address = struct.unpack_from(
+                        "<IBBHQ", self.data, self.slice.offset + symoff + index * 16
+                    )
+                    if kind & 0xE0 or kind & 0x0E != 0x0E:
+                        continue
+                    end = strings.find(b"\0", string)
+                    if string >= size or end < 0:
+                        raise ValueError("invalid symbol string offset")
+                    symbol = strings[string:end].decode("utf-8")
+                    symbols.setdefault(symbol, set()).add(address)
+            export_range = None
+            for cmd, raw in self.commands():
+                if cmd == 0x80000033:
+                    export_range = struct.unpack_from("<II", raw, 8)
+                    break
+                if cmd in (0x22, 0x80000022):
+                    export_range = struct.unpack_from("<II", raw, 40)
+            if export_range and export_range[1]:
+                offset, size = export_range
+                if offset + size > self.slice.size:
+                    raise ValueError("export trie exceeds the selected slice")
+                blob = self.data[self.slice.offset + offset : self.slice.offset + offset + size]
+                for symbol, address in exported_symbols(blob, self.base):
+                    symbols.setdefault(symbol, set()).add(address)
+            self._symbols = symbols
+        matches = self._symbols.get(name, [])
+        if len(matches) != 1:
+            raise ValueError(f"expected one defined symbol {name!r}, found {len(matches)}")
+        return next(iter(matches))
 
     def function_bounds(self, address: int) -> tuple[int, int]:
         if self._functions is None:

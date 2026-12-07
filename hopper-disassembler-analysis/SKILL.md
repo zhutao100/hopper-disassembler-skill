@@ -177,7 +177,7 @@ Use Hopper as an evidence source for authorized local binary analysis. Prefer de
 - `scripts/macos_toolchain_inventory.py`: Inventory built-in and popular macOS binary-analysis/mutation tools.
 - `scripts/inspect_macho_targets.py`: Inventory app-bundle and Mach-O analysis targets before Hopper runs.
 - `scripts/macho_signature_audit.py`: Audit the complete nested code tree, entitlements, signature constraints, requirement resources, profiles, and inside-out signing order.
-- `scripts/macho_patterns.py`: Match masked arm64 instruction patterns within function bounds, resolve selector/CFString references, encode branches/address pairs, and create preimage-checked patch plans.
+- `scripts/macho_patterns.py`: Match masked arm64 instruction patterns within function bounds, resolve selector/CFString references and defined symbols (including dyld exports), encode branches/address pairs, and create preimage-checked patch plans.
 - `scripts/mcp_stdio_probe.py`: Exercise JSON-lines MCP discovery and optional dependent operations against a supplied command, with recorded transcripts and explicit elicitation handling.
 - `scripts/macho_address_map.py`: Parse thin/universal Mach-O files and map virtual addresses to slice-relative and absolute file offsets; use `--queries-only` for compact LLM-facing output.
 - `scripts/macho_lldb_disassemble.py`: Run bounded LLDB batch disassembly for focused symbols or address ranges without dumping a whole large binary.

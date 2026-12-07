@@ -30,6 +30,7 @@ After changing scripts, metadata, assets, or references, run:
 ```bash
 hopper-disassembler-analysis/scripts/validate_skill_repo.py .
 python3 -m py_compile hopper-disassembler-analysis/scripts/*.py
+python3 -m unittest discover -s tests -q
 for script in hopper-disassembler-analysis/scripts/*.sh; do bash -n "$script" || exit; done
 ```
 

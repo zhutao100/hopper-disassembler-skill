@@ -28,6 +28,7 @@ Keep these distinct:
 - Corroborate instruction patterns with semantic anchors such as diagnostic CFStrings, selector references, and literal arguments.
 - Resolve adjacent `ADRP`/`ADD` or `ADRP`/`LDR` pairs before replacing them. Re-encode both instructions when a new reference moves to a different page.
 - `Image.selector()` and `Image.cfstring()` resolve ordinary pointers and chained formats `2`/`6`; unsupported pointer formats fail explicitly.
+- `Image.symbol()` resolves a unique defined address from `LC_SYMTAB` and the dyld export trie. Recent stripped binaries may retain function names only in exports; do not assume `nm` output came from the symbol table. Reexports are not local definitions, and conflicting addresses are rejected.
 - Use `branch()` to encode the actual discovered destination, including alignment/range checks.
 - `Plan` records original/replacement bytes, VA, absolute offset, and slice offset; it rejects overlapping edits and rechecks preimages.
 
