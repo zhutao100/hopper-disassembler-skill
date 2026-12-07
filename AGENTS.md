@@ -8,7 +8,7 @@ Use `scripts/macho_lldb_disassemble.py` for small address/symbol ranges in very 
 
 For hybrid app-bundle work, inspect packaged web resources and cache/update validation paths before choosing a Mach-O-only patch. If a PoC modifies a universal binary for one architecture slice only, document that scope.
 
-For nested signing work, use `macho_signature_audit.py`; executable `Resources` must not be pruned. For offset drift, use `macho_patterns.py` with unique, function-bounded signatures and semantic anchors. Exercise `mcp_stdio_probe.py` against an operation, not just discovery. Keep app-specific signatures in the target project rather than this reusable skill.
+For nested signing work, use `macho_signature_audit.py`; executable `Resources` must not be pruned. For offset drift, use `macho_patterns.py` with unique, function-bounded signatures and semantic anchors. Exercise `mcp_stdio_probe.py` against operations, not just discovery; use one session for dependent workflows and close stdin before signal-based cleanup. Keep app-specific signatures in the target project rather than this reusable skill.
 
 ## Standards
 

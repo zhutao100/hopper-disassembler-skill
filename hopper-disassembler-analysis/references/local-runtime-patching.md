@@ -64,9 +64,13 @@ scripts/mcp_stdio_probe.py /path/to/client --args '["mcp"]' \
   --output /tmp/discovery.json --quiet
 scripts/mcp_stdio_probe.py /path/to/client --args '["mcp"]' \
   --call TOOL --params '{}' --output /tmp/operation.json --quiet
+scripts/mcp_stdio_probe.py /path/to/client --args '["mcp"]' \
+  --calls-file /tmp/workflow.json --output /tmp/workflow-result.json --quiet
 ```
 
-Use `--then-call`/`--then-params` for a dependent action in the same session. `--accept-elicitation` explicitly accepts elicitation requests in an authorized test; discovery alone does not exercise native IPC. Transcripts may contain images and app contents; persist focused summaries rather than unfiltered transcripts.
+Use `--then-call`/`--then-params` for a dependent pair, or `--calls-file` for a JSON array of `{"name":"TOOL","arguments":{}}` objects. A failed response stops the workflow without replaying actions. Keep related operations in one MCP session: terminating a short-lived client between checks can tear down its native service and race the next LaunchServices open (`procNotFound`, OSStatus `-600`). The probe closes stdin and drains output before bounded signal-based cleanup; its transcript records the client PID and exit status.
+
+`--accept-elicitation` explicitly accepts elicitation requests in an authorized test; discovery alone does not exercise native IPC. Server request IDs are independent of client request IDs. Transcripts may contain images and app contents; persist focused summaries rather than unfiltered transcripts. A redacted `file://~` inside a diagnostic is not evidence that an actual launch received a tilde path; distinguish executable arguments from later display redaction.
 
 ## Separate Startup Waits From Other Failures
 

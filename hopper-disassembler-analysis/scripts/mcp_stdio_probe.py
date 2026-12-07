@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Probe a JSON-lines stdio MCP process and optionally exercise two tools."""
+"""Probe a JSON-lines stdio MCP process with an optional ordered tool workflow."""
 
 import argparse
 import json
@@ -22,6 +22,9 @@ def main(argv=None):
     parser.add_argument("--params", type=json.loads, default={})
     parser.add_argument("--then-call")
     parser.add_argument("--then-params", type=json.loads, default={})
+    parser.add_argument(
+        "--calls-file", type=Path, help="JSON array of tools/call params to run in one session"
+    )
     parser.add_argument("--accept-elicitation", action="store_true")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
@@ -29,6 +32,29 @@ def main(argv=None):
         parser.error("--args must be a JSON array of strings")
     if args.then_call and not args.call:
         parser.error("--then-call requires --call")
+    if args.calls_file and (args.call or args.then_call):
+        parser.error("--calls-file cannot be combined with --call/--then-call")
+    if args.calls_file:
+        try:
+            calls = json.loads(args.calls_file.read_text())
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        if (
+            not isinstance(calls, list)
+            or not calls
+            or any(
+                not isinstance(call, dict)
+                or not isinstance(call.get("name"), str)
+                or not call["name"]
+                or not isinstance(call.get("arguments", {}), dict)
+                for call in calls
+            )
+        ):
+            parser.error("--calls-file must contain a nonempty array of tool names and arguments")
+    else:
+        calls = [{"name": args.call, "arguments": args.params}] if args.call else []
+        if args.then_call:
+            calls.append({"name": args.then_call, "arguments": args.then_params})
     initialization = {
         "jsonrpc": "2.0",
         "id": 1,
@@ -55,6 +81,7 @@ def main(argv=None):
         selector.register(stream, selectors.EVENT_READ, label)
         buffers[label] = b""
     started = time.monotonic()
+    next_call = 0
 
     def send(request):
         records.append({"direction": "in", "message": request})
@@ -96,56 +123,72 @@ def main(argv=None):
                                     "result": {"action": "accept", "content": {}},
                                 }
                             )
+                        # Server requests have an independent ID namespace, including elicitation.
+                        if "method" in message:
+                            continue
                         if message.get("id") == 1 and "result" in message:
                             send({"jsonrpc": "2.0", "method": "notifications/initialized"})
                             send({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+                        elif message.get("id") == 1 and "error" in message:
+                            response = message
                         if message.get("id") == 2:
-                            if args.call and "result" in message:
+                            if calls and "result" in message:
                                 send(
                                     {
                                         "jsonrpc": "2.0",
                                         "id": 3,
                                         "method": "tools/call",
-                                        "params": {"name": args.call, "arguments": args.params},
+                                        "params": calls[0],
                                     }
                                 )
                             else:
-                                process.stdin.close()
                                 response = message
-                        if message.get("id") == 3:
+                        if calls and message.get("id") == next_call + 3:
                             if (
-                                args.then_call
+                                next_call + 1 < len(calls)
                                 and "result" in message
                                 and not message["result"].get("isError", False)
                             ):
+                                next_call += 1
                                 send(
                                     {
                                         "jsonrpc": "2.0",
-                                        "id": 4,
+                                        "id": next_call + 3,
                                         "method": "tools/call",
-                                        "params": {
-                                            "name": args.then_call,
-                                            "arguments": args.then_params,
-                                        },
+                                        "params": calls[next_call],
                                     }
                                 )
                             else:
-                                process.stdin.close()
                                 response = message
-                        if message.get("id") == 4:
-                            process.stdin.close()
-                            response = message
     finally:
-        if process.poll() is None:
-            process.terminate()
+        try:
+            process.stdin.close()
+        except BrokenPipeError:
+            pass
+        process.stdin = None
+        remaining = (b"", b"")
+        for action in (None, process.terminate, process.kill):
+            if action and process.poll() is None:
+                action()
             try:
-                process.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait()
+                remaining = process.communicate(timeout=3)
+                break
+            except subprocess.TimeoutExpired as error:
+                remaining = (error.output or b"", error.stderr or b"")
+        else:
+            # A detached descendant can retain the pipes even after the client has exited.
+            process.stdout.close()
+            process.stderr.close()
+            process.wait(timeout=3)
+        for label, data in zip(("stdout", "stderr"), remaining):
+            buffers[label] += data
         for label, data in buffers.items():
-            if data:
-                records.append({"direction": label, "message": data.decode(errors="replace")})
+            for line in data.decode(errors="replace").splitlines():
+                try:
+                    message = json.loads(line)
+                except ValueError:
+                    message = line
+                records.append({"direction": label, "message": message})
         passed = (
             response is not None
             and "result" in response
@@ -153,6 +196,7 @@ def main(argv=None):
         )
         result = {
             "passed": passed,
+            "pid": process.pid,
             "elapsed_seconds": round(time.monotonic() - started, 3),
             "exit_code": process.returncode,
             "records": records,
